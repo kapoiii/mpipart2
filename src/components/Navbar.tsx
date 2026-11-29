@@ -2,13 +2,11 @@
 
 import Link from 'next/link'
 import { useSession, signOut } from 'next-auth/react'
-import { useState, useEffect } from 'react'
-import { usePathname } from 'next/navigation'
+import { useState, useEffect, useRef } from 'react'
+import { usePathname, useRouter } from 'next/navigation'
 import {
   IconCompass,
   IconSettings,
-  IconList,
-  IconUser,
   IconLogout,
   IconSearch,
   IconBookmark,
@@ -18,10 +16,13 @@ import {
 export default function Navbar() {
   const { data: session } = useSession()
   const pathname = usePathname()
+  const router = useRouter()
   const [isScrolled, setIsScrolled] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [searchModalOpen, setSearchModalOpen] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
   const [activeTab, setActiveTab] = useState('BERANDA')
+  const searchInputRef = useRef<HTMLInputElement>(null)
   const isAdmin = (session?.user as { role?: string })?.role === 'ADMIN'
 
   const isHomePage = pathname === '/'
@@ -38,6 +39,46 @@ export default function Navbar() {
     window.addEventListener('scroll', handleScroll, { passive: true })
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
+
+  // Keyboard shortcuts: Ctrl/Cmd+K to toggle search modal, Escape to close
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setSearchModalOpen((prev) => !prev)
+      } else if (e.key === 'Escape') {
+        setSearchModalOpen(false)
+        setMobileMenuOpen(false)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [])
+
+  useEffect(() => {
+    if (searchModalOpen) {
+      const timer = setTimeout(() => searchInputRef.current?.focus(), 20)
+      return () => clearTimeout(timer)
+    }
+  }, [searchModalOpen])
+
+  const executeSearch = (rawQuery: string) => {
+    const trimmed = rawQuery.trim()
+    setSearchModalOpen(false)
+    setMobileMenuOpen(false)
+
+    const targetUrl = trimmed
+      ? `/?search=${encodeURIComponent(trimmed)}#catalog-section`
+      : '/#catalog-section'
+
+    router.push(targetUrl)
+
+    if (pathname === '/') {
+      setTimeout(() => {
+        document.getElementById('catalog-section')?.scrollIntoView({ behavior: 'smooth' })
+      }, 80)
+    }
+  }
 
   const navItems = [
     { label: 'BERANDA', href: '/' },
@@ -67,11 +108,11 @@ export default function Navbar() {
             : 'bg-gradient-to-b from-slate-950/70 via-slate-950/30 to-transparent py-4 text-white'
         }`}
       >
-        <div className="max-w-[1700px] mx-auto px-6 md:px-12 lg:px-16 flex items-center justify-between">
+        <div className="max-w-[1700px] mx-auto px-6 md:px-12 lg:px-16 flex items-center justify-between gap-4">
           {/* Brand Logo (Globe Express / OpenTrip) */}
           <Link
             href="/"
-            className="flex items-center gap-3 group text-decoration-none focus:outline-none"
+            className="flex items-center gap-3 group text-decoration-none focus:outline-none shrink-0"
           >
             <div className="relative w-10 h-10 rounded-full border border-amber-400/50 bg-black/40 backdrop-blur-md flex items-center justify-center text-amber-400 shadow-[0_0_15px_rgba(245,158,11,0.25)] group-hover:scale-105 group-hover:border-amber-400 transition-all duration-300">
               <IconCompass size={22} color="#f59e0b" />
@@ -111,21 +152,33 @@ export default function Navbar() {
           </div>
 
           {/* Desktop Right Utilities (Search, Bookmark, Auth) */}
-          <div className="hidden sm:flex items-center gap-4">
-            {/* Quick Search Button */}
+          <div className="hidden sm:flex items-center gap-3">
+            {/* Quick Search Pill Trigger */}
             <button
+              type="button"
               onClick={() => setSearchModalOpen(true)}
-              className="p-2.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white/90 hover:text-white transition-all cursor-pointer backdrop-blur-md"
+              className="group flex items-center gap-2.5 min-h-[42px] px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 hover:border-amber-400/60 text-white/85 hover:text-white transition-all cursor-pointer backdrop-blur-md shadow-sm"
               aria-label="Cari Destinasi"
             >
-              <IconSearch size={17} color="#ffffff" />
+              <IconSearch
+                size={16}
+                color="#fbbf24"
+                className="shrink-0 group-hover:scale-110 transition-transform"
+              />
+              <span className="text-xs font-medium text-white/80 group-hover:text-white whitespace-nowrap">
+                Cari destinasi...
+              </span>
+              <kbd className="hidden xl:inline-flex items-center px-1.5 py-0.5 text-[10px] font-bold text-white/60 bg-white/10 border border-white/15 rounded-md">
+                ⌘K
+              </kbd>
             </button>
 
             {/* Saved Bookmarks */}
             <Link
               href="/my-bookings"
-              className="p-2.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white/90 hover:text-white transition-all cursor-pointer backdrop-blur-md"
+              className="w-[42px] h-[42px] flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white/90 hover:text-white transition-all cursor-pointer backdrop-blur-md"
               title="Pesanan / Bookmark Saya"
+              aria-label="Pesanan Saya"
             >
               <IconBookmark size={17} color="#ffffff" />
             </Link>
@@ -153,9 +206,11 @@ export default function Navbar() {
                 </div>
 
                 <button
+                  type="button"
                   onClick={() => signOut({ callbackUrl: '/' })}
                   className="p-2 rounded-full hover:bg-rose-500/20 text-white/70 hover:text-rose-300 border border-transparent hover:border-rose-400/30 transition-all cursor-pointer"
                   title="Keluar"
+                  aria-label="Keluar"
                 >
                   <IconLogout size={16} />
                 </button>
@@ -181,14 +236,17 @@ export default function Navbar() {
           {/* Mobile Menu Button */}
           <div className="flex items-center gap-2 sm:hidden">
             <button
+              type="button"
               onClick={() => setSearchModalOpen(true)}
-              className="p-2 rounded-full bg-white/10 border border-white/15 text-white"
+              aria-label="Cari Destinasi"
+              className="w-10 h-10 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-amber-300 transition-colors cursor-pointer"
             >
-              <IconSearch size={16} />
+              <IconSearch size={18} />
             </button>
             <button
+              type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-full bg-white/10 border border-white/15 text-white focus:outline-none"
+              className="w-10 h-10 flex items-center justify-center rounded-full bg-white/10 border border-white/15 text-white focus:outline-none cursor-pointer"
               aria-label="Toggle Mobile Menu"
             >
               {mobileMenuOpen ? (
@@ -214,6 +272,35 @@ export default function Navbar() {
         {/* Mobile Dropdown Drawer */}
         {mobileMenuOpen && (
           <div className="sm:hidden bg-slate-950/95 backdrop-blur-2xl border-b border-white/15 px-6 py-6 mt-3 flex flex-col gap-4 animate-fade-in text-white shadow-2xl">
+            {/* Mobile Inline Search */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                executeSearch(searchQuery)
+              }}
+              className="flex items-center gap-2"
+            >
+              <div className="relative flex-1 flex items-center">
+                <span className="absolute left-3 text-amber-400 pointer-events-none flex items-center">
+                  <IconSearch size={16} />
+                </span>
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Cari destinasi..."
+                  aria-label="Cari destinasi"
+                  className="w-full h-11 pl-9 pr-3 rounded-xl bg-white/10 border border-white/20 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-amber-400"
+                />
+              </div>
+              <button
+                type="submit"
+                className="h-11 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs uppercase tracking-wider cursor-pointer shrink-0"
+              >
+                Cari
+              </button>
+            </form>
+
             <div className="flex flex-col gap-3">
               {navItems.map((item) => (
                 <Link
@@ -233,6 +320,7 @@ export default function Navbar() {
                   <div className="flex items-center justify-between text-xs text-white/80">
                     <span className="font-semibold">{session.user?.name}</span>
                     <button
+                      type="button"
                       onClick={() => signOut({ callbackUrl: '/' })}
                       className="text-rose-400 hover:text-rose-300 font-bold"
                     >
@@ -261,14 +349,14 @@ export default function Navbar() {
                   <Link
                     href="/login"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex-1 py-2 text-center rounded-xl bg-white/10 border border-white/20 text-xs font-bold text-white uppercase"
+                    className="flex-1 py-2.5 text-center rounded-xl bg-white/10 border border-white/20 text-xs font-bold text-white uppercase"
                   >
                     Masuk
                   </Link>
                   <Link
                     href="/register"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex-1 py-2 text-center rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold uppercase"
+                    className="flex-1 py-2.5 text-center rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold uppercase"
                   >
                     Daftar
                   </Link>
@@ -281,55 +369,89 @@ export default function Navbar() {
 
       {/* Global Quick Search Modal */}
       {searchModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
-          <div className="w-full max-w-lg bg-slate-900 rounded-2xl border border-white/20 shadow-2xl p-6 text-white">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Cari Petualangan dan Destinasi"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSearchModalOpen(false)
+          }}
+          className="fixed inset-0 z-50 flex items-start sm:items-center justify-center pt-20 sm:pt-4 p-4 bg-black/80 backdrop-blur-md animate-fade-in"
+        >
+          <div className="w-full max-w-xl bg-slate-900/95 rounded-2xl border border-white/20 shadow-[0_24px_80px_rgba(0,0,0,0.75)] p-5 sm:p-6 text-white">
             <div className="flex items-center justify-between pb-4 border-b border-white/10">
-              <div className="flex items-center gap-2 text-amber-400 font-bold text-sm tracking-wider uppercase">
+              <div className="flex items-center gap-2.5 text-amber-400 font-bold text-sm tracking-wider uppercase">
                 <IconSearch size={18} />
-                <span>Cari Petualangan & Destinasi</span>
+                <span>Cari Petualangan &amp; Destinasi</span>
               </div>
               <button
+                type="button"
                 onClick={() => setSearchModalOpen(false)}
-                className="p-1 rounded-full hover:bg-white/10 text-white/70"
+                aria-label="Tutup pencarian"
+                className="w-9 h-9 flex items-center justify-center rounded-full bg-white/5 hover:bg-white/15 text-white/70 hover:text-white transition-colors cursor-pointer"
               >
                 <IconX size={18} />
               </button>
             </div>
 
             <form
-              action="/"
-              method="get"
-              onSubmit={() => setSearchModalOpen(false)}
-              className="mt-4 flex gap-2"
+              onSubmit={(e) => {
+                e.preventDefault()
+                executeSearch(searchQuery)
+              }}
+              className="mt-4 flex flex-col sm:flex-row gap-2.5"
             >
-              <input
-                name="search"
-                autoFocus
-                placeholder="Misal: Rinjani, Bromo, Alps, Yosemite..."
-                className="flex-1 bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder-white/40 focus:outline-none focus:border-amber-400 text-sm"
-              />
+              <div className="relative flex-1 flex items-center">
+                <span className="absolute left-3.5 text-amber-400 pointer-events-none flex items-center">
+                  <IconSearch size={18} />
+                </span>
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  name="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Misal: Rinjani, Bromo, Prau, Semeru..."
+                  aria-label="Kata kunci pencarian destinasi"
+                  className="w-full h-12 bg-white/10 border border-white/20 rounded-xl pl-11 pr-10 text-white placeholder:text-white/40 focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 text-sm sm:text-base"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery('')
+                      searchInputRef.current?.focus()
+                    }}
+                    aria-label="Bersihkan pencarian"
+                    className="absolute right-2.5 w-7 h-7 flex items-center justify-center rounded-full text-white/50 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                  >
+                    <IconX size={15} />
+                  </button>
+                )}
+              </div>
               <button
                 type="submit"
-                className="px-5 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm transition-colors cursor-pointer"
+                className="h-12 px-6 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 active:scale-[0.98] text-slate-950 font-extrabold text-sm uppercase tracking-wider shadow-lg shadow-amber-500/20 transition-all cursor-pointer shrink-0"
               >
-                Cari
+                Cari Trip
               </button>
             </form>
 
-            <div className="mt-4 flex flex-wrap gap-2 text-xs text-white/60">
-              <span>Populer:</span>
-              {['Rinjani', 'Bromo', 'Prau', 'Switzerland', 'Sahara'].map(
-                (k) => (
-                  <Link
-                    key={k}
-                    href={`/?search=${k}#catalog-section`}
-                    onClick={() => setSearchModalOpen(false)}
-                    className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-amber-300 border border-white/10 transition-colors"
-                  >
-                    {k}
-                  </Link>
-                )
-              )}
+            <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-white/60">
+              <span className="font-medium text-white/50">Populer:</span>
+              {['Rinjani', 'Bromo', 'Prau', 'Semeru', 'Merbabu'].map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery(k)
+                    executeSearch(k)
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-amber-400/20 text-amber-300 border border-white/10 hover:border-amber-400/40 font-medium transition-colors cursor-pointer"
+                >
+                  {k}
+                </button>
+              ))}
             </div>
           </div>
         </div>

@@ -10,6 +10,7 @@ function LoginForm() {
   const searchParams = useSearchParams()
   const callbackUrl = searchParams.get('callbackUrl')
   const registered = searchParams.get('registered')
+  const resetSuccess = searchParams.get('reset') === 'success'
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -36,8 +37,9 @@ function LoginForm() {
       } else if (result?.redirectUrl) {
         window.location.href = result.redirectUrl
       }
-    } catch (err: any) {
-      if (err?.message?.includes('NEXT_REDIRECT') || err?.digest?.includes('NEXT_REDIRECT')) {
+    } catch (err: unknown) {
+      const e = err as { message?: string; digest?: string }
+      if (e?.message?.includes('NEXT_REDIRECT') || e?.digest?.includes('NEXT_REDIRECT')) {
         // Redirection in progress
         return
       }
@@ -59,6 +61,16 @@ function LoginForm() {
         </div>
       )}
 
+      {resetSuccess && (
+        <div style={{
+          padding: '0.85rem', borderRadius: 10,
+          background: '#dcfce7', border: '1px solid #86efac',
+          color: '#15803d', fontSize: '0.875rem', textAlign: 'center', fontWeight: 600,
+        }}>
+          Kata sandi berhasil direset! Silakan masuk dengan kata sandi baru Anda.
+        </div>
+      )}
+
       <div>
         <label className="input-label" htmlFor="email">Alamat Email</label>
         <input
@@ -73,7 +85,20 @@ function LoginForm() {
         />
       </div>
       <div>
-        <label className="input-label" htmlFor="password">Kata Sandi</label>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
+          <label className="input-label" htmlFor="password" style={{ marginBottom: 0 }}>Kata Sandi</label>
+          <Link
+            href="/forgot-password"
+            style={{
+              fontSize: '0.8rem',
+              fontWeight: 600,
+              color: 'var(--accent-indigo)',
+              textDecoration: 'none',
+            }}
+          >
+            Lupa kata sandi?
+          </Link>
+        </div>
         <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
           <input
             id="password"

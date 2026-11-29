@@ -54,14 +54,15 @@ export default function TripCard({ trip }: TripCardProps) {
 
           <div style={{ position: 'absolute', bottom: 12, left: 12 }}>
             <span style={{
-              background: 'rgba(15, 23, 42, 0.75)', backdropFilter: 'blur(12px)',
+              background: 'rgba(15, 23, 42, 0.82)', backdropFilter: 'blur(12px)',
               WebkitBackdropFilter: 'blur(12px)',
-              color: 'var(--text-primary)', fontSize: '0.78rem', fontWeight: 600,
-              padding: '0.3rem 0.75rem', borderRadius: '9999px',
-              border: '1px solid rgba(255, 255, 255, 0.15)',
-              display: 'inline-flex', alignItems: 'center', gap: 5
+              color: '#ffffff', fontSize: '0.78rem', fontWeight: 600,
+              padding: '0.35rem 0.8rem', borderRadius: '9999px',
+              border: '1px solid rgba(255, 255, 255, 0.25)',
+              display: 'inline-flex', alignItems: 'center', gap: 6,
+              boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)',
             }}>
-              <IconClock size={13} color="var(--text-secondary)" /> {trip.duration}
+              <IconClock size={13} color="#fbbf24" /> {trip.duration}
             </span>
           </div>
         </div>

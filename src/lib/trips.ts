@@ -8,8 +8,16 @@ export async function getTripsData(search?: string): Promise<Trip[]> {
       .select(`*, itineraries(*)`)
       .order('start_date', { ascending: true })
 
-    if (search) {
-      query = query.or(`title.ilike.%${search}%,location.ilike.%${search}%`)
+    const sanitizedSearch = search
+      ?.trim()
+      .replace(/[,()*]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+
+    if (sanitizedSearch) {
+      query = query.or(
+        `title.ilike.%${sanitizedSearch}%,location.ilike.%${sanitizedSearch}%`
+      )
     }
 
     const { data: trips, error } = await query

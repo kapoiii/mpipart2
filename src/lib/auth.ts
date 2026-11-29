@@ -12,6 +12,7 @@ const loginSchema = z.object({
 export const { handlers, signIn, signOut, auth } = NextAuth({
   secret: process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET,
   session: { strategy: 'jwt' },
+  trustHost: true,
   pages: {
     signIn: '/login',
   },
@@ -56,6 +57,13 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     }),
   ],
   callbacks: {
+    async redirect({ url, baseUrl }) {
+      if (url.startsWith('/')) return url
+      try {
+        if (new URL(url).origin === baseUrl) return url
+      } catch {}
+      return url
+    },
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id

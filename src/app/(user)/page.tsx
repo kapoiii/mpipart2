@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import TripCard from '@/components/TripCard'
 import GlobeSlider from '@/components/GlobeSlider'
+import CatalogSearchBar from '@/components/CatalogSearchBar'
 import type { Trip } from '@/types'
 import { getTripsData } from '@/lib/trips'
 import {
@@ -33,8 +34,13 @@ export default async function HomePage({
       <GlobeSlider trips={trips} />
 
       {/* 3. Katalog Paket Open Trip (Database) */}
-      <section id="catalog-section" className="py-20 max-w-[1500px] mx-auto px-6 md:px-12">
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-10">
+      <section
+        id="catalog-section"
+        className={`max-w-[1500px] mx-auto px-6 md:px-12 ${
+          trips.length === 0 ? 'pt-28 pb-20' : 'py-20'
+        }`}
+      >
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-8">
           <div>
             <span className="text-amber-400 text-xs font-bold uppercase tracking-widest flex items-center gap-2 mb-2">
               <IconBadgeCheck size={16} color="#f59e0b" /> Paket Siap Berangkat
@@ -50,6 +56,9 @@ export default async function HomePage({
             Tersedia {trips.length} paket siap dipesan
           </p>
         </div>
+
+        {/* Inline Catalog Search Bar */}
+        <CatalogSearchBar key={search || ''} initialSearch={search || ''} totalResults={trips.length} />
 
         {trips.length === 0 ? (
           <div className="rounded-3xl border border-white/15 bg-white/5 backdrop-blur-md p-16 text-center max-w-xl mx-auto my-8">
@@ -196,7 +205,7 @@ export default async function HomePage({
               </div>
 
               <div className="site-footer-col">
-                <h4>Kontak & Bantuan</h4>
+                <h4>Kontak &amp; Bantuan</h4>
                 <ul>
                   <li style={{ color: '#94a3b8', fontSize: '0.85rem' }}>
                     <span style={{ color: '#f59e0b', fontWeight: 700, marginRight: 6 }}>WA:</span>
@@ -218,7 +227,7 @@ export default async function HomePage({
           {/* Bottom Copyright Section */}
           <div className="site-footer-bottom">
             <span>&copy; {new Date().getFullYear()} OpenTrip Indonesia. All rights reserved.</span>
-            <span style={{ color: '#64748b' }}>Platform Pendakian & Ekspedisi Terpercaya</span>
+            <span style={{ color: '#64748b' }}>Platform Pendakian &amp; Ekspedisi Terpercaya</span>
           </div>
         </div>
       </footer>
