@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { supabaseAdmin } from '@/lib/supabase'
 import { createPasswordResetToken } from '@/lib/reset-token'
+import { isMailConfigured, sendPasswordResetEmail } from '@/lib/mail'
 
 const forgotSchema = z.object({
   email: z.string().email('Format email tidak valid'),
@@ -22,7 +23,7 @@ export async function POST(request: NextRequest) {
     const email = parsed.data.email.trim()
     const { data: user, error } = await supabaseAdmin
       .from('users')
-      .select('id, email, password')
+      .select('id, name, email, password')
       .ilike('email', email)
       .single()
 
@@ -42,7 +43,22 @@ export async function POST(request: NextRequest) {
     const resetPath = `/reset-password?token=${encodeURIComponent(token)}`
     const fullUrl = new URL(resetPath, request.nextUrl.origin).toString()
 
-    console.info(`[forgot-password] Reset link for ${user.email}: ${fullUrl}`)
+    if (isMailConfigured()) {
+      await sendPasswordResetEmail({
+        to: user.email,
+        name: user.name,
+        resetUrl: fullUrl,
+      })
+
+      return NextResponse.json({
+        message: 'Link reset kata sandi telah dikirim ke email Anda. Silakan cek inbox atau folder spam.',
+      })
+    }
+
+    console.warn(
+      '[forgot-password] SMTP_PASS belum diisi di .env. Fallback link dev:',
+      fullUrl
+    )
 
     return NextResponse.json({
       message: 'Link reset kata sandi berhasil dibuat (berlaku 15 menit).',
@@ -51,7 +67,7 @@ export async function POST(request: NextRequest) {
   } catch (err) {
     console.error('[forgot-password] Unexpected error:', err)
     return NextResponse.json(
-      { error: 'Terjadi kesalahan pada server.' },
+      { error: 'Gagal mengirim email reset kata sandi. Periksa konfigurasi SMTP.' },
       { status: 500 }
     )
   }
